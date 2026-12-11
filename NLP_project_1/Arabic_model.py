@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Dict, Optional
+
+import joblib
+
+from Preprocessing_pipeline import preprocess_arabic
+
+DEFAULT_WEIGHTS_PATH = Path(__file__).resolve().parent / "Arabic_model_weights.pkl"
+
+
+class ArabicSentimentModel:
+    """Predicts the sentiment of an Arabic text."""
+
+    def __init__(self, weights_path: Optional[str] = None) -> None:
+        """
+        Load the trained model from disk.
+
+        Parameters
+        ----------
+        weights_path : path to the .pkl file. If None, the default file next
+                       to this script is used.
+        """
+        path = Path(weights_path) if weights_path else DEFAULT_WEIGHTS_PATH
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Weights file not found: {path}\n"
+                f"Run 'Training_arabic_model.ipynb' first to train the model and create it."
+            )
+        bundle = joblib.load(path)
+        self.pipeline = bundle["model"] # TF-IDF + classifier
+        self.classes = list(bundle["classes"])
+        self.preprocess_options: dict = bundle.get("preprocess_options", {})
+        self.metrics: dict = bundle.get("metrics", {})
+
+    # ------------------------------------------------------------------
+    def preprocess(self, text: str) -> str:
+        """Clean one raw text with the same settings used in training."""
+        return preprocess_arabic(text, **self.preprocess_options)
+
+    def predict(self, text: str) -> str:
+        """
+        Predict the sentiment of ONE text.
+
+        Returns
+        -------
+        One of the model's classes, for example "Positive", "Negative" (and "Neutral" if it was in the training data).
+        Returns "Unknown" if the text has no usable Arabic words left after
+        cleaning (for example, only numbers or emojis).
+        """
+        cleaned = self.preprocess(text)
+        if not cleaned:
+            return "Unknown"
+        return str(self.pipeline.predict([cleaned])[0])
+
+    def predict_proba(self, text: str) -> Optional[Dict[str, float]]:
+        """
+        Probability of each class, e.g. {"Negative": 0.12, "Positive": 0.88}.
+
+        Returns None if the saved classifier cannot give probabilities
+        (for example LinearSVC) or if the cleaned text is empty.
+        """
+        cleaned = self.preprocess(text)
+        if not cleaned or not hasattr(self.pipeline, "predict_proba"):
+            return None
+        probs = self.pipeline.predict_proba([cleaned])[0]
+        return {str(c): float(p) for c, p in zip(self.pipeline.classes_, probs)}
+
+
+# if __name__ == "__main__":
+#     # Quick demo: python Arabic_model.py
+#     demo = ArabicSentimentModel()
+#     for sentence in ["الخدمة ممتازة وسريعة جدا", "المنتج سيء ولا انصح به"]:
+#         print(f"{demo.predict(sentence):<9} <- {sentence}")
