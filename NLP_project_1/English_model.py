@@ -1,32 +1,3 @@
-"""
-English_model.py
-================
-
-English sentiment model (classical NLP): Positive / Negative.
-
-This file does NOT train anything. Training happens in
-`Training_english_model.ipynb`, which saves a "weights" file:
-
-    English_model_weights.pkl
-
-That file is a dictionary made with joblib:
-
-    {
-        "model"             : sklearn Pipeline = TfidfVectorizer -> classifier,
-        "classes"           : the labels the model can predict,
-        "preprocess_options": settings used during training (e.g. use_pos=True),
-        "metrics"           : scores measured on the held-out test set,
-    }
-
-`EnglishSentimentModel` loads that file and gives one simple method:
-
-    model = EnglishSentimentModel()
-    model.predict("This movie was great!")      # -> "Positive"
-
-IMPORTANT: prediction uses the SAME preprocessing function and the SAME
-options that were used in training (they are read from the weights file).
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -98,8 +69,8 @@ class EnglishSentimentModel:
         return {str(c): float(p) for c, p in zip(self.pipeline.classes_, probs)}
 
 
-if __name__ == "__main__":
-    # Quick demo: python English_model.py
-    demo = EnglishSentimentModel()
-    for sentence in ["This movie was absolutely wonderful!", "I did not like it, a waste of time."]:
-        print(f"{demo.predict(sentence):<9} <- {sentence}")
+# if __name__ == "__main__":
+#     # Quick demo: python English_model.py
+#     demo = EnglishSentimentModel()
+#     for sentence in ["This movie was absolutely wonderful!", "I did not like it, a waste of time."]:
+#         print(f"{demo.predict(sentence):<9} <- {sentence}")
